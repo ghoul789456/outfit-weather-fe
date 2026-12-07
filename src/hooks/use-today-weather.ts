@@ -16,8 +16,8 @@ export function useTodayWeather() {
       .then((result) => {
         if (!controller.signal.aborted) setWeather(result);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setError('天气暂时没有更新成功，请稍后重试。');
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setError(error instanceof Error ? error.message : '天气暂时没有更新成功，请稍后重试。');
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -33,6 +33,7 @@ export function useTodayWeather() {
   }
 
   function refresh() {
+    if (loading) return;
     setLoading(true);
     setError(null);
     setRevision((value) => value + 1);

@@ -7,6 +7,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { todayColors as c } from '@/theme/today';
 import type { City, TodayWeather } from '@/types/weather';
 
+const weatherImages = {
+  sunny: require('../../../assets/images/weather/clear-day.png'),
+  cloudy: require('../../../assets/images/weather/partly-cloudy.png'),
+  overcast: require('../../../assets/images/weather/overcast.png'),
+  fog: require('../../../assets/images/weather/fog.png'),
+  rainy: require('../../../assets/images/weather/rain.png'),
+  snow: require('../../../assets/images/weather/snow.png'),
+  thunderstorm: require('../../../assets/images/weather/thunderstorm.png'),
+};
+
 function formatDate(date: string) {
   const [year, month, day] = date.split('-').map(Number);
   const weekday = ['日', '一', '二', '三', '四', '五', '六'][new Date(year, month - 1, day).getDay()];
@@ -18,13 +28,13 @@ function WeatherSummary({ weather }: { weather: TodayWeather }) {
     <>
       <View style={styles.weatherMain}>
         <View style={styles.temperatureBlock}>
-          <Text accessibilityLabel={`当前气温${weather.temperature}摄氏度`} maxFontSizeMultiplier={1} style={styles.temperature}>{weather.temperature}°</Text>
+          <Text accessibilityLabel={`当前气温${weather.temperature}摄氏度`} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit style={styles.temperature}>{weather.temperature}°</Text>
           <Text style={styles.condition}>{weather.conditionLabel} · 体感 {weather.feelsLike}°</Text>
           <Text style={styles.range}>最高 {weather.high}° | 最低 {weather.low}°</Text>
         </View>
-        {weather.condition === 'cloudy' ? (
-          <Image source={require('../../../assets/images/weather/partly-cloudy.png')} style={styles.weatherImage} contentFit="contain" accessibilityLabel="多云，太阳从云后露出" />
-        ) : <Ionicons name={weather.condition === 'rainy' ? 'rainy-outline' : 'sunny-outline'} size={118} color={c.weatherSecondary} style={styles.weatherSymbol} />}
+        {weather.condition !== 'unknown' ? (
+          <Image source={weatherImages[weather.condition]} style={styles.weatherImage} contentFit="contain" accessibilityLabel={weather.conditionLabel} />
+        ) : <Ionicons name="help-circle-outline" size={118} color={c.weatherSecondary} style={styles.weatherSymbol} />}
       </View>
       <View style={styles.metrics}>
         <WeatherMetric icon="droplet" value={`${weather.humidity}%`} label="湿度" />
@@ -73,14 +83,14 @@ export function WeatherHero({
               <Text numberOfLines={1} style={styles.city}>{shownCity.name}</Text>
               <Feather name="chevron-down" size={17} color={c.weatherSecondary} />
             </Pressable>
-            <Text style={styles.date}>{weather ? formatDate(weather.date) : '今天，也要穿得舒服'}</Text>
+            <Text style={styles.date}>{weather ? `${formatDate(weather.date)} · 更新于 ${weather.updatedAt.slice(11, 16)}` : '今天，也要穿得舒服'}</Text>
           </View>
           <Pressable onPress={onOpenSettings} accessibilityRole="button" accessibilityLabel="打开我的设置"
             style={({ pressed }) => [styles.settings, pressed && styles.pressed]}><Feather name="settings" size={23} color={c.weatherSecondary} /></Pressable>
         </View>
         {weather ? <WeatherSummary weather={weather} /> : (
           <View style={styles.loading}>
-            {loading ? <><ActivityIndicator color={c.primary} /><Text style={styles.loadingText}>正在看看今天的天气…</Text></> : <Text style={styles.loadingText}>暂时无法获取天气</Text>}
+            {loading ? <><ActivityIndicator color={c.primary} /><Text style={styles.loadingText}>正在获取天气…</Text></> : <Text style={styles.loadingText}>暂时无法获取天气</Text>}
           </View>
         )}
         {loading && !!weather && <View accessibilityLiveRegion="polite" style={styles.updating}><ActivityIndicator size="small" color={c.primary} /><Text style={styles.updatingText}>正在更新{city.name}天气</Text></View>}
@@ -99,11 +109,11 @@ const styles = StyleSheet.create({
   date: { color: c.weatherSecondary, fontSize: 14, lineHeight: 22, marginTop: 1 },
   settings: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   weatherMain: { flexDirection: 'row', alignItems: 'center', marginTop: 16, marginBottom: 16, minHeight: 164 },
-  temperatureBlock: { flex: 1, zIndex: 1 },
-  temperature: { fontSize: 98, lineHeight: 112, fontWeight: '300', letterSpacing: -7, color: c.weatherText, fontVariant: ['tabular-nums'] },
+  temperatureBlock: { flex: 1, minWidth: 0, zIndex: 1 },
+  temperature: { fontSize: 72, lineHeight: 88, fontWeight: '300', letterSpacing: -3, color: c.weatherText, fontVariant: ['tabular-nums'] },
   condition: { color: c.weatherSecondary, fontSize: 16, lineHeight: 26, fontWeight: '500', marginLeft: 5 },
   range: { color: c.weatherSecondary, fontSize: 15, lineHeight: 24, marginTop: 3, marginLeft: 5 },
-  weatherImage: { width: '53%', aspectRatio: 1.08, marginRight: -2, marginTop: -18 },
+  weatherImage: { width: '44%', aspectRatio: 1.08, marginTop: -18 },
   weatherSymbol: { marginHorizontal: 14 },
   metrics: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   metric: { alignItems: 'center', gap: 6, flexShrink: 1 },

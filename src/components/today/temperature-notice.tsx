@@ -8,7 +8,7 @@ export function TemperatureNotice({ temperatureRange }: { temperatureRange?: num
     <View style={styles.notice}>
       <Feather name="thermometer" size={23} color={c.noticeText} />
       <View style={styles.noticeCopy}>
-        <Text style={styles.noticeTitle}>{temperatureRange !== undefined ? `今日温差 ${temperatureRange}°C` : '留意早晚温差'}</Text>
+        <Text style={styles.noticeTitle}>{temperatureRange !== undefined ? `今日温差 ${Number(temperatureRange.toFixed(1))}°C` : '留意早晚温差'}</Text>
         <Text style={styles.noticeDescription}>早晚偏冷，建议多层穿搭。</Text>
       </View>
     </View>

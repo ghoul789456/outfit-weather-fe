@@ -13,17 +13,18 @@ type Props = { visible: boolean; currentCity: City; onClose: () => void; onSelec
 export function CitySearchSheet({ visible, currentCity, onClose, onSelect }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<City[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!visible) return;
+    if (query.trim().length < 2) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       weatherService.searchCities(query, controller.signal)
         .then((cities) => { if (!controller.signal.aborted) setResults(cities); })
-        .catch(() => { if (!controller.signal.aborted) setError(true); })
+        .catch((error: unknown) => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : '暂时无法搜索城市'); })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -31,8 +32,8 @@ export function CitySearchSheet({ visible, currentCity, onClose, onSelect }: Pro
 
   function updateQuery(value: string) {
     if (value === query) return;
-    setLoading(true);
-    setError(false);
+    setLoading(value.trim().length >= 2);
+    setError(null);
     setResults([]);
     setQuery(value);
   }
@@ -50,11 +51,11 @@ export function CitySearchSheet({ visible, currentCity, onClose, onSelect }: Pro
         <TextInput
           accessibilityLabel="搜索城市" placeholder="搜索城市名称或拼音" placeholderTextColor={c.muted}
           value={query} onChangeText={updateQuery} autoCorrect={false} autoCapitalize="none"
-          returnKeyType="search" style={styles.input} clearButtonMode="never"
+          returnKeyType="search" style={styles.input} clearButtonMode="never" maxLength={100}
         />
         {!!query && <Pressable onPress={() => updateQuery('')} accessibilityRole="button" accessibilityLabel="清空搜索" style={styles.clear}><Feather name="x-circle" size={18} color={c.secondary} /></Pressable>}
       </View>
-      <Text style={styles.caption}>{query.trim() ? '搜索结果' : '常用城市'}</Text>
+      <Text style={styles.caption}>搜索结果</Text>
       <FlatList
         data={loading ? [] : results} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
         style={styles.list} contentContainerStyle={styles.listContent}
@@ -73,8 +74,8 @@ export function CitySearchSheet({ visible, currentCity, onClose, onSelect }: Pro
         ListEmptyComponent={
           <View style={styles.empty}>
             {loading ? <ActivityIndicator color={c.primary} accessibilityLabel="正在搜索城市" /> : error ? (
-              <><Text style={styles.emptyText}>暂时无法搜索城市</Text><Pressable onPress={() => { setLoading(true); setError(false); setRetry((value) => value + 1); }} accessibilityRole="button" style={styles.retry}><Text style={styles.retryText}>重试</Text></Pressable></>
-            ) : <><Feather name="search" size={28} color={c.muted} /><Text style={styles.emptyText}>没有找到这个城市，换个关键词试试</Text></>}
+              <><Text style={styles.emptyText}>{error}</Text><Pressable onPress={() => { setLoading(true); setError(null); setRetry((value) => value + 1); }} accessibilityRole="button" style={styles.retry}><Text style={styles.retryText}>重试</Text></Pressable></>
+            ) : <><Feather name="search" size={28} color={c.muted} /><Text style={styles.emptyText}>{query.trim().length < 2 ? '请输入至少 2 个字符搜索城市' : '没有找到这个城市，换个关键词试试'}</Text></>}
           </View>
         }
       />

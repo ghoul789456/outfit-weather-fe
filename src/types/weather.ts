@@ -2,6 +2,8 @@ export type City = {
   id: string;
   name: string;
   region: string;
+  latitude: number;
+  longitude: number;
 };
 
 export type HourlyWeather = {
@@ -13,7 +15,8 @@ export type HourlyWeather = {
 export type TodayWeather = {
   city: City;
   date: string;
-  condition: 'cloudy' | 'sunny' | 'rainy';
+  updatedAt: string;
+  condition: 'cloudy' | 'sunny' | 'overcast' | 'fog' | 'rainy' | 'snow' | 'thunderstorm' | 'unknown';
   conditionLabel: string;
   temperature: number;
   feelsLike: number;

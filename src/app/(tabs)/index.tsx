@@ -43,8 +43,8 @@ export default function TodayScreen() {
         <View style={styles.body}>
           {error && (
             <View accessibilityRole="alert" style={styles.error}>
-              <Text style={styles.errorText}>{error}</Text>
-              <Pressable onPress={refresh} accessibilityRole="button" style={styles.retry}>
+              <Text style={styles.errorText}>{weather ? `${weather.city.id === city.id ? '刷新失败' : `切换到${city.name}失败`}：${error}\n当前保留的是${weather.city.name}上次获取的天气。` : error}</Text>
+              <Pressable onPress={refresh} disabled={loading} accessibilityRole="button" style={styles.retry}>
                 <Text style={styles.retryText}>重试</Text>
               </Pressable>
             </View>
@@ -70,7 +70,7 @@ export default function TodayScreen() {
           {draft && (
             <Text accessibilityLiveRegion="polite" style={styles.savedNote}>今日记录已暂存 · 体感{draft.feeling}</Text>
           )}
-          <Text style={styles.demoNote}>天气与穿搭为示例，出门前记得留意实际天气。</Text>
+          <Text style={styles.demoNote}>天气数据来自 Open-Meteo · 穿搭建议为示例</Text>
         </View>
       </ScrollView>
       {searchVisible && (
