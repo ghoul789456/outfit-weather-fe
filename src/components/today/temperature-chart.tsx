@@ -1,11 +1,19 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
 import { todayColors as c } from '@/theme/today';
 import type { HourlyWeather } from '@/types/weather';
 
 type Point = { x: number; y: number };
+
+const hourSpacing = 56;
+const edgePadding = 28;
+const chartHeight = 200;
+const plotTop = 32;
+const plotBottom = chartHeight - 40;
+const plotHeight = plotBottom - plotTop;
+const baseline = chartHeight - 28;
+const timeLabelY = chartHeight - 8;
 
 /** Monotone interpolation keeps the curve inside the temperature range. */
 function curve(points: Point[]) {
@@ -23,35 +31,76 @@ function curve(points: Point[]) {
   }, `M ${points[0].x},${points[0].y}`);
 }
 
-export function TemperatureChart({ hourly }: { hourly?: HourlyWeather[] }) {
-  const [width, setWidth] = useState(340);
-  if (!hourly || hourly.length < 2) return <Text style={styles.empty}>暂无逐小时预报</Text>;
-  const low = Math.min(...hourly.map((hour) => hour.temperature));
-  const high = Math.max(...hourly.map((hour) => hour.temperature));
-  const range = Math.max(high - low, 1);
-  const points = hourly.map((hour, index) => ({ x: 16 + index * (width - 32) / (hourly.length - 1), y: 88 - (hour.temperature - low) / range * 58 }));
-  const line = curve(points);
-  const summary = hourly.map((hour) => `${hour.time}，${hour.temperature}度`).join('；');
+export function TemperatureChart({ hourly }: { hourly: HourlyWeather[] }) {
+  const temperatures = hourly.flatMap(({ temperature }) => temperature === null ? [] : [temperature]);
+  if (temperatures.length === 0) return <Text style={styles.empty}>暂无逐小时预报</Text>;
+
+  const low = Math.min(...temperatures);
+  const high = Math.max(...temperatures);
+  const width = edgePadding * 2 + hourSpacing * (hourly.length - 1);
+  const hours = hourly.map(({ time, temperature }, index) => ({
+    time,
+    label: time.slice(11, 13),
+    temperature,
+    x: edgePadding + index * hourSpacing,
+    y: temperature === null || high === low
+      ? plotTop + plotHeight / 2
+      : plotBottom - ((temperature - low) / (high - low)) * plotHeight,
+  }));
+  const segments: Point[][] = [];
+  let segment: Point[] = [];
+  for (const hour of hours) {
+    if (hour.temperature === null) {
+      segment = [];
+      continue;
+    }
+    if (segment.length === 0) segments.push(segment);
+    segment.push(hour);
+  }
+  const lines = segments.filter((points) => points.length > 1).map((points) => ({
+    path: curve(points),
+    start: points[0].x,
+    end: points[points.length - 1].x,
+  }));
+  const summary = hours.map(({ label, temperature }) =>
+    `${label}时，${temperature === null ? '无数据' : `${temperature}度`}`).join('；');
+
   return (
-    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} accessible accessibilityLabel={`逐小时气温：${summary}`} style={styles.container}>
-      <Svg width="100%" height={124} viewBox={`0 0 ${width} 124`}>
-        <Path d={`${line} L ${points[points.length - 1].x},99 L ${points[0].x},99 Z`} fill={c.chartFill} />
-        <Path d={line} fill="none" stroke={c.chart} strokeWidth={2.5} strokeLinecap="round" />
-        {points.map((point, index) => (
-          <Circle key={`dot-${index}`} cx={point.x} cy={point.y} r={3.7} fill={c.chart} />
-        ))}
-        {points.map((point, index) => (
-          <SvgText key={`temperature-${index}`} x={point.x} y={point.y - 12} textAnchor="middle" fill={c.primary} fontSize={12} fontWeight="500">{hourly[index].temperature}°</SvgText>
-        ))}
-        {points.map((point, index) => (
-          <SvgText key={`time-${index}`} x={point.x} y={120} textAnchor="middle" fill={c.muted} fontSize={11}>{hourly[index].time.slice(0, 2)}时</SvgText>
-        ))}
-      </Svg>
+    <View style={styles.container}>
+      <Text style={styles.hint}>左右滑动查看全天气温</Text>
+      <ScrollView horizontal directionalLockEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false}>
+        <View accessible accessibilityLabel={`逐小时气温：${summary}`}>
+          <Svg width={width} height={chartHeight} viewBox={`0 0 ${width} ${chartHeight}`} aria-hidden>
+            {lines.map(({ path, start, end }) => (
+              <Path
+                key={`area-${start}`}
+                d={`${path} L ${end},${baseline} L ${start},${baseline} Z`}
+                fill={c.chartFill}
+              />
+            ))}
+            {lines.map(({ path, start }) => (
+              <Path key={`line-${start}`} d={path} fill="none" stroke={c.chart} strokeWidth={2.5} strokeLinecap="round" />
+            ))}
+            {hours.map(({ time, temperature, x, y }) => temperature !== null && (
+              <Circle key={`dot-${time}`} cx={x} cy={y} r={3.7} fill={c.chart} />
+            ))}
+            {hours.map(({ time, temperature, x, y }) => temperature !== null && (
+              <SvgText key={`temperature-${time}`} x={x} y={y - 12} textAnchor="middle" fill={c.primary} fontSize={12} fontWeight="500">
+                {temperature}°
+              </SvgText>
+            ))}
+            {hours.map(({ time, label, x }) => (
+              <SvgText key={time} x={x} y={timeLabelY} textAnchor="middle" fill={c.muted} fontSize={11}>{label}时</SvgText>
+            ))}
+          </Svg>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginTop: 6 },
+  container: { gap: 12 },
+  hint: { color: c.secondary, fontSize: 11, lineHeight: 18, paddingHorizontal: 12 },
   empty: { paddingVertical: 36, color: c.secondary, textAlign: 'center' },
 });

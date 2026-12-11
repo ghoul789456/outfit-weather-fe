@@ -2,25 +2,35 @@
 
 ## 当前范围
 
-- `src/app/(tabs)/index.tsx` 定义今日页面，负责页面状态、导航和区块编排。天气区、穿搭推荐、温差提醒、图表和弹层在 `src/components/today/` 下各自实现。
-- iOS / Android 继续使用 NativeTabs；Web 单独使用 Expo Router Tabs，以展示底部导航。
-- 天气、城市查询、逐小时数据目前来自本地演示服务。所有城市使用同一组示例天气，不代表真实天气。
+- `src/app/(tabs)/index.tsx` 定义今日页面，负责页面状态、导航和区块编排。天气区（含温差提醒）、穿搭推荐、图表和弹层在 `src/components/today/` 下各自实现。
+- iOS / Android / Web 统一使用 Expo Router Tabs 和 `SoftTabBar`，展示哑光胶囊导航，选中项为凹陷效果。
+- 当前天气、城市查询和逐小时气温来自 Java 后端。
 - 穿搭卡是示例内容，不声称读取了历史体感或调用推荐接口。
 - “记录今日穿搭”可以编辑体感和备注，仅保存在当前页面组件的内存中；重载或页面卸载后清空，没有上传、拍照或长期存储。
-- `home`（记录）与 `profile`（我的）保留项目原来的占位页面，不在本次今日页面的实现范围内。
+- `home`（记录）与 `profile`（我的）统一为同风格的基础页面，记录页提供返回今日的入口；尚未接入历史记录和个人账户功能。
+
+## 新拟态视觉规范
+
+- 背景与表面统一为 `#e8edf2`，主文字 `#252d38`，少量深绿 `#155c47` 用于重点信息。
+- `src/theme/today.ts` 集中定义颜色与双向光影：左上白色高光，右下蓝灰扩散阴影；输入框、温差胶囊、选中项使用内阴影。
+- `SoftButton` 以 120ms 透明度过渡切换凸起/凹陷光影层，内容不位移，遵循系统减少动态效果设置。
+- 天气图标采用 Ionicons 线性图标；穿搭缩略图复用本地卫衣图片，不新增图片服务。
+- 今日编排为天气总览 → 记录入口 → 穿搭示例与体感反馈 → 24 小时横向曲线。没有添加无接口支持的七日预报、拍照识别或历史匹配入口。
+- 原生 `boxShadow` 需要新架构；Android 外阴影支持 9+，内阴影支持 10+，更低版本保留文字、图标与状态色。
 
 ## 后端接入位置
 
-修改 `src/services/weather.ts` 导出的 `weatherService`，实现 `WeatherService` 接口即可，无需改页面。
+`src/services/weather.ts` 中的 `weatherService` 请求后端并适配页面数据。
 
 ```ts
 interface WeatherService {
   getTodayWeather(city: City, signal?: AbortSignal): Promise<TodayWeather>;
+  getHourlyWeather(city: City, signal?: AbortSignal): Promise<HourlyForecast>;
   searchCities(query: string, signal?: AbortSignal): Promise<City[]>;
 }
 ```
 
-实际接口 URL、参数名、鉴权方式、响应外层结构还未提供，因此没有猜测路径或自动请求未确认的服务器。
+当前天气使用 `/api/weather`，逐小时天气使用 `/api/weather/hourly`，两者按经纬度查询。城市搜索使用 `/api/cities`。
 
 接入时，将后端响应转换成 `src/types/weather.ts` 中的视图模型：
 
@@ -32,9 +42,9 @@ interface WeatherService {
 | `temperature`, `feelsLike`, `high`, `low` | 摄氏度 |
 | `humidity`, `precipitationProbability` | 0–100 的百分比数值 |
 | `windSpeed` | km/h；后端如果提供 m/s，需要乘以 3.6 |
-| `hourly` | 可选数组，`time` 为 `HH:mm`，`temperature` 为摄氏度 |
+| 逐小时气温 | 独立请求返回 24 个点，`time` 为城市当地时间，`temperature` 为摄氏度或缺测值 `null` |
 
-如果今日天气接口不包含逐小时预报，保持 `hourly` 未定义，页面会显示“暂无逐小时预报”，无需补造数据。真实模式下应同时移除演示提示，或改成实际数据来源和更新时间。
+曲线支持横向滚动，缺测时会断开。逐小时请求失败可在该区块重试，顶部天气可以继续显示。
 
 搜索查询有 250ms 防抖，输入变化、切换城市及关闭弹层时会取消旧请求。真实实现请把 `signal` 传入 `fetch`，检查 HTTP 状态并转换响应；不要吞掉错误后返回示例天气。错误由界面展示重试入口。
 

@@ -2,16 +2,16 @@ import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { todayColors as c } from '@/theme/today';
+import { softStyles, todayColors as c } from '@/theme/today';
 
 import { Sheet } from './sheet';
 
 const feelings = ['有点冷', '刚刚好', '有点热'] as const;
 export type OutfitDraft = { feeling: typeof feelings[number]; note: string };
-type Props = { visible: boolean; onClose: () => void; onSave: (draft: OutfitDraft) => void; draft: OutfitDraft | null };
+type Props = { visible: boolean; onClose: () => void; onSave: (draft: OutfitDraft) => void; draft: OutfitDraft | null; initialFeeling?: OutfitDraft['feeling'] };
 
-export function RecordSheet({ visible, onClose, onSave, draft }: Props) {
-  const [feeling, setFeeling] = useState<OutfitDraft['feeling']>(draft?.feeling ?? '刚刚好');
+export function RecordSheet({ visible, onClose, onSave, draft, initialFeeling }: Props) {
+  const [feeling, setFeeling] = useState<OutfitDraft['feeling']>(initialFeeling ?? draft?.feeling ?? '刚刚好');
   const [note, setNote] = useState(draft?.note ?? '');
   return (
     <Sheet visible={visible} onClose={onClose}>
@@ -52,13 +52,13 @@ const styles = StyleSheet.create({
   outfitText: { flex: 1, color: c.primary, fontSize: 16, fontWeight: '500' },
   label: { color: c.text, fontSize: 16, fontWeight: '500', marginTop: 24, marginBottom: 12 },
   feelings: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  feeling: { flexGrow: 1, alignItems: 'center', minHeight: 48, justifyContent: 'center', padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.border },
-  selected: { backgroundColor: c.primary, borderColor: c.primary },
+  feeling: { flexGrow: 1, alignItems: 'center', minHeight: 48, justifyContent: 'center', padding: 12, borderRadius: 24, ...softStyles.raised },
+  selected: { ...softStyles.inset },
   feelingText: { fontSize: 15, color: c.secondary },
-  selectedText: { color: c.surface, fontWeight: '600' },
-  note: { minHeight: 110, borderRadius: 16, backgroundColor: c.recommendation, padding: 16, fontSize: 15, lineHeight: 24, color: c.text },
+  selectedText: { color: c.primary, fontWeight: '600' },
+  note: { minHeight: 110, borderRadius: 16, ...softStyles.inset, padding: 16, fontSize: 15, lineHeight: 24, color: c.text },
   hint: { color: c.secondary, fontSize: 12, lineHeight: 19, marginVertical: 16 },
   save: { padding: 18, minHeight: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary, borderRadius: 18 },
-  saveText: { color: c.surface, fontSize: 17, fontWeight: '600' },
+  saveText: { color: c.onPrimary, fontSize: 17, fontWeight: '600' },
   pressed: { opacity: 0.65 },
 });

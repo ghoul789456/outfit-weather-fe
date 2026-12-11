@@ -1,12 +1,8 @@
-import { Link } from 'expo-router';
-import { Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SecondaryPage } from '@/components/ui/secondary-page';
 
 export default function ProfileScreen() {
-    return (
-        <SafeAreaView>
-            <Text>Profile</Text>
-            <Link href="/backend-test" style={{ paddingVertical: 16 }}>后端接口联调</Link>
-        </SafeAreaView>
-    );
+  return (
+    <SecondaryPage title="我的" subtitle="天气随行，舒适由你。" icon="sun" heading="微候"
+      description={'关注天气，也关心你的穿着感受。\n让每一天，都穿得刚刚好。'} />
+  );
 }

@@ -1,21 +1,43 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import type { LocationStatus } from '@/services/device-location';
 import { weatherService } from '@/services/weather';
-import { todayColors as c } from '@/theme/today';
+import { softStyles, todayColors as c } from '@/theme/today';
 import type { City } from '@/types/weather';
 
 import { Sheet } from './sheet';
 
-type Props = { visible: boolean; currentCity: City; onClose: () => void; onSelect: (city: City) => void };
+type Props = {
+  visible: boolean;
+  currentCity: City;
+  locationStatus: LocationStatus;
+  onUseLocation: () => void;
+  onOpenLocationSettings: () => void;
+  onClose: () => void;
+  onSelect: (city: City) => void;
+};
 
-export function CitySearchSheet({ visible, currentCity, onClose, onSelect }: Props) {
+const locationHelp: Partial<Record<LocationStatus, string>> = {
+  denied: '未授权定位，也可以手动搜索城市。',
+  blocked: Platform.OS === 'web' ? '请在浏览器的网站权限中开启定位。' : '定位权限已关闭，可在系统设置中开启。',
+  disabled: '设备定位服务已关闭，开启后可重试。',
+  unavailable: '暂时无法定位，可以重试或手动选城市。',
+};
+
+export function CitySearchSheet({
+  visible, currentCity, locationStatus, onUseLocation, onOpenLocationSettings, onClose, onSelect,
+}: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<City[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const locating = locationStatus === 'locating';
+  const openSettings = locationStatus === 'blocked' && Platform.OS !== 'web';
+  const locationLabel = locating ? '正在获取位置…' : openSettings ? '去系统设置开启定位' : '使用当前位置';
+  const locationMessage = locationHelp[locationStatus];
 
   useEffect(() => {
     if (!visible) return;
@@ -46,6 +68,19 @@ export function CitySearchSheet({ visible, currentCity, onClose, onSelect }: Pro
           <Feather name="x" size={22} color={c.text} />
         </Pressable>
       </View>
+      <Pressable
+        onPress={openSettings ? onOpenLocationSettings : onUseLocation}
+        disabled={locating}
+        accessibilityRole="button"
+        accessibilityLabel={locationLabel}
+        accessibilityState={{ disabled: locating, busy: locating }}
+        style={({ pressed }) => [styles.locationAction, pressed && styles.pressed]}
+      >
+        {locating ? <ActivityIndicator size="small" color={c.primary} /> :
+          <Feather name="navigation" size={18} color={c.primary} />}
+        <Text style={styles.locationLabel}>{locationLabel}</Text>
+      </Pressable>
+      {locationMessage && <Text accessibilityLiveRegion="polite" style={styles.locationHelp}>{locationMessage}</Text>}
       <View style={styles.search}>
         <Feather name="search" size={20} color={c.secondary} />
         <TextInput
@@ -87,7 +122,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   title: { fontSize: 23, fontWeight: '600', color: c.text },
   close: { minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.recommendation, borderRadius: 16, paddingLeft: 16, minHeight: 52 },
+  locationAction: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
+  locationLabel: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: c.primary },
+  locationHelp: { color: c.secondary, fontSize: 13, lineHeight: 19, marginBottom: 8, paddingHorizontal: 4 },
+  search: { flexDirection: 'row', alignItems: 'center', ...softStyles.inset, borderRadius: 22, paddingLeft: 16, minHeight: 52 },
   input: { flex: 1, padding: 12, fontSize: 16, color: c.text, minWidth: 0 },
   clear: { width: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   caption: { fontSize: 13, color: c.secondary, marginTop: 22, marginBottom: 8 },

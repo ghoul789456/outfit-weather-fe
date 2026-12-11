@@ -7,8 +7,15 @@ export type City = {
 };
 
 export type HourlyWeather = {
+  /** City-local ISO timestamp without an offset. */
   time: string;
-  temperature: number;
+  temperature: number | null;
+};
+
+export type HourlyForecast = {
+  date: string;
+  timezone: string;
+  points: HourlyWeather[];
 };
 
 /** View model: adapt the backend response here rather than coupling UI to its fields. */
@@ -25,6 +32,4 @@ export type TodayWeather = {
   humidity: number;
   windSpeed: number;
   precipitationProbability: number;
-  /** Optional: the current-weather endpoint may not include an hourly forecast. */
-  hourly?: HourlyWeather[];
 };
